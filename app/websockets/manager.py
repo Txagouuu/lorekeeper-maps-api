@@ -1,6 +1,7 @@
 from fastapi import WebSocket
 from uuid import UUID
 from typing import Dict,List
+from app.db.repository import save_map_to_db
 from app.schemas.map import MapState
 from app.schemas.actions import Action
 from app.schemas.tokens import CharacterToken
@@ -26,6 +27,9 @@ class ConnectionManager():
                 self.active_connections[map_id].remove(websocket)
             if not self.active_connections[map_id]:
                 del self.active_connections[map_id]
+                if map_id in self.map_states:
+                    save_map_to_db(map_id, self.map_states[map_id])
+                    del self.map_states[map_id]
 
     def apply_action(self,map_id:UUID,action:Action) -> bool:
         """
