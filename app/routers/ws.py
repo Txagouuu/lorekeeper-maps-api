@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, WebSocket,WebSocketDisconnect
 from pydantic import ValidationError
+from app.db.repository import load_map_from_db, save_map_to_db
 from app.schemas.actions import Action
 from app.websockets.manager import manager
 from uuid import UUID
@@ -8,6 +9,12 @@ router = APIRouter(tags=["WebSockets"])
 
 @router.websocket("/ws/{map_id}")
 async def websocket_endpoint(websocket:WebSocket,map_id:UUID):
+    if map_id not in manager.map_states:
+        map_state = load_map_from_db(map_id)
+        if not map_state:
+            await websocket.close(code=1008, reason="Mapa não encontrado")
+            return
+        manager.map_states[map_id] = map_state
     await manager.connect(websocket,map_id)
     try:
         while True:
@@ -24,4 +31,3 @@ async def websocket_endpoint(websocket:WebSocket,map_id:UUID):
 
     except WebSocketDisconnect:
         manager.disconnect(websocket,map_id)
-        
